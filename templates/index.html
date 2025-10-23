@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý Tài khoản MaxCare</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            background-color: #f8f9fa;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* --- SIDEBAR (MENU BÊN TRÁI) --- */
+        #sidebar {
+            width: 250px;
+            background-color: #343a40; /* Màu tối */
+            color: #f8f9fa;
+            padding: 15px;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+        #sidebar h1 {
+            color: #fff;
+            font-size: 24px;
+            border-bottom: 1px solid #6c757d;
+            padding-bottom: 10px;
+        }
+        #main-menu {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+        #main-menu .menu-item > a, 
+        #main-menu .submenu a {
+            display: block;
+            padding: 12px 15px;
+            text-decoration: none;
+            color: #dee2e6;
+            border-radius: 5px;
+            margin-bottom: 5px;
+        }
+        #main-menu .menu-item > a:hover,
+        #main-menu .submenu a:hover {
+            background-color: #495057;
+            color: #fff;
+        }
+        #main-menu .menu-item > a.active,
+        #main-menu .submenu a.active {
+            background-color: #007bff;
+            color: #fff;
+            font-weight: bold;
+        }
+        #main-menu .submenu {
+            list-style-type: none;
+            padding-left: 20px; /* Thụt vào */
+            margin-top: 5px;
+        }
+
+        /* --- MAIN CONTENT (NỘI DUNG CHÍNH) --- */
+        #main-content {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        #main-content h1 {
+            color: #343a40;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 5px;
+        }
+        
+        /* --- VIEW CONTAINER (Logic chính) --- */
+        .view-container {
+            display: none; /* Ẩn tất cả view */
+            flex-grow: 1;
+            flex-direction: column;
+        }
+        .view-container.active {
+            display: flex; /* Chỉ hiện view active */
+        }
+        
+        /* --- CÁC THÀNH PHẦN SETTINGS --- */
+        .settings-panel {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .control-group { margin-bottom: 15px; }
+        .control-group label { font-weight: bold; display: block; margin-bottom: 5px; }
+        .column-toggles {
+            max-height: 200px; overflow-y: auto; border: 1px solid #ddd;
+            padding: 10px; border-radius: 5px; columns: 3;
+        }
+        .column-toggles label { display: block; font-weight: normal; margin-bottom: 5px; }
+        .folder-filter-list label { display: block; margin-bottom: 8px; font-size: 16px; }
+        
+        /* --- BẢNG DỮ LIỆU --- */
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            flex-grow: 1;
+        }
+        table { width: 100%; border-collapse: collapse; background-color: #fff; white-space: nowrap; }
+        th, td {
+            border: 1px solid #ddd; padding: 12px; text-align: left;
+            max-width: 300px; overflow: hidden; text-overflow: ellipsis;
+        }
+        thead { background-color: #007bff; color: white; position: sticky; top: 0; }
+        tbody tr:nth-child(even) { background-color: #f2f2f2; }
+        /* --- CSS MỚI CHO SETTINGS HIỂN THỊ --- */
+        .settings-grid {
+            /* Dùng CSS Grid để tạo 4 cột như ảnh */
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 4 cột bằng nhau */
+            gap: 10px 15px; /* Khoảng cách hàng và cột */
+            background-color: #f7f7f7;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .settings-grid label {
+            display: flex; /* Căn checkbox và chữ */
+            align-items: center;
+            font-weight: normal;
+            font-size: 14px;
+            margin: 0;
+            white-space: nowrap; /* Không xuống hàng */
+        }
+        .settings-grid label input {
+            margin-right: 8px; /* Khoảng cách giữa checkbox và chữ */
+        }
+
+        .settings-buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .settings-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .settings-buttons .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .settings-buttons .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .settings-buttons .btn-warning {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        /* --- CSS MỚI CHO TOAST NOTIFICATION --- */
+        #toast-notification {
+            visibility: hidden; /* Ẩn mặc định */
+            min-width: 250px;
+            background-color: #4CAF50; /* Màu xanh lá */
+            color: white;
+            text-align: center;
+            border-radius: 5px;
+            padding: 16px;
+            position: fixed; /* Nằm cố định trên màn hình */
+            z-index: 100;
+            right: 30px; /* Góc trên bên phải */
+            top: 30px;
+            font-size: 17px;
+            opacity: 0; /* Ẩn mặc định */
+            transition: opacity 0.5s, visibility 0.5s; /* Hiệu ứng mờ */
+        }
+
+        /* Class 'show' sẽ được JS thêm vào */
+        #toast-notification.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        /* --- CSS CHO USER PANEL TRONG SIDEBAR --- */
+        #sidebar .user-panel {
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #6c757d;
+            text-align: center;
+        }
+        #sidebar .user-panel p {
+            color: #fff;
+            margin: 5px 0 10px 0;
+            font-size: 16px;
+        }
+        #sidebar .logout-button {
+            display: inline-block;
+            padding: 8px 15px;
+            background-color: #dc3545;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        #sidebar .logout-button:hover {
+            background-color: #c82333;
+        }
+    </style>
+</head>
+<body>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
+    <div id="sidebar">
+        <div class="user-panel">
+            <p>Xin chào, <strong>{{ current_user.username }}</strong>!</p>
+            <a href="{{ url_for('logout') }}" class="logout-button">Đăng xuất</a>
+        </div>
+        
+        <h1>Menu</h1>
+        <ul id="main-menu">
+            <li class="menu-item">
+                <a href="#" class="menu-button active" data-view="view-accounts">
+                    📊 Bảng tài khoản
+                </a>
+            </li>
+
+            <li class="menu-item">
+                <a href="#" class="menu-button" data-view="view-folder-filter">
+                    📂 Quản lý thư mục
+                </a>
+            </li>
+            
+            <li class="menu-item">
+                <a href="#" id="settings-toggle">⚙️ Settings</a>
+                <ul class="submenu" id="settings-submenu" style="display: none;">
+                    <li>
+                        <a href="#" class="menu-button" data-view="view-settings-display">1. Settings Hiển thị</a>
+                    </li>
+                    <li>
+                        <a href="#" class="menu-button" data-view="view-settings-general">2. Settings Cấu hình</a>
+                    </li>
+                    {% if current_user.username == 'NghiNongDan' %}
+                    <li>
+                        <a href="#" class="menu-button" data-view="view-settings-permissions">3. Settings Tài khoản</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </li>
+        </ul>
+    </div>
+
+    <div id="main-content">
+        <div id="main-content">
+        <div id="toast-notification">Đã lưu cài đặt!</div>
+
+        <div class="view-container active" id="view-accounts">
+            <h1>Bảng quản lý tài khoản</h1>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            {% for col in column_names %}
+                            <th class="col-{{ col }}">{{ col }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for account in accounts %}
+                        <tr>
+                            {% for col in column_names %}
+                            <td class="col-{{ col }}">{{ account[col] }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+        <div class="view-container" id="view-folder-filter">
+            <h1>📂 Quản lý thư mục</h1>
+            <p>Chọn các thư mục bạn muốn hiển thị trong Bảng tài khoản.</p>
+            <div class="settings-panel">
+                <form id="folder-filter-form" method="GET" action="/">
+                    <input type="hidden" name="limit" value="{{ current_limit or 50 }}">
+                    
+                    <div class="folder-filter-list">
+                        <label>
+                            <input type="checkbox" name="folder_filter" 
+                                   value="" {% if not selected_folders %}checked{% endif %}>
+                            <em>(Không lọc - Hiển thị tất cả)</em>
+                        </label>
+                        <hr>
+                        {% for folder in folders %}
+                        <label>
+                            <input type="checkbox" name="folder_filter" value="{{ folder['id'] }}"
+                                   {% if folder['id']|string in selected_folders %}checked{% endif %}>
+                            {{ folder['name'] }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <br>
+                    <button type="submit">Áp dụng lọc</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="view-container" id="view-settings-display">
+            <h1>1. Cấu hình hiển thị</h1>
+            <div class="settings-panel">
+                <p style="font-size: 16px; margin-bottom: 15px;">Vui lòng chọn những cột cần hiển thị!</p>
+                
+                <div class="settings-grid">
+                    {% for db_name, display_name in display_config.items() %}
+                    <label>
+                        <input type="checkbox" name="col_{{ db_name }}"
+                               {% if db_name in default_checked %}checked{% endif %}> 
+                        {{ display_name }}
+                    </label>
+                    {% endfor %}
+                </div>
+                
+                <div class="settings-buttons">
+                    <button class="btn-warning" id="btn-preset-optimal">Hiển thị tối ưu (UID,Pass,2FA)</button>
+                    <button class="btn-primary" id="btn-save-settings">Lưu cài đặt</button>
+                    <button class="btn-secondary" id="btn-preset-default">Khôi phục mặc định</button>
+                </div>
+
+                <form method="GET" action="/" style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">
+                    {% for folder_id in selected_folders %}
+                    <input type="hidden" name="folder_filter" value="{{ folder_id }}">
+                    {% endfor %}
+                    
+                    <div class="control-group">
+                        <label for="limit">Số lượng ID muốn hiển thị (trên 1 trang):</label>
+                        <input type="number" id="limit" name="limit" value="{{ current_limit or 50 }}" min="10" max="1000" style="width: 200px; padding: 8px;">
+                        <button type="submit" style="padding: 8px 15px; margin-left: 10px;">Áp dụng</button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+
+        <div class="view-container" id="view-settings-general">
+            <h1>2. Settings Cấu hình chung</h1>
+            <div class="settings-panel">
+                <p>Phần này sẽ được phát triển sau.</p>
+            </div>
+        </div>
+
+        <div class="view-container" id="view-settings-permissions">
+            <h1>3. Settings Tài khoản</h1>
+            <div class="settings-panel">
+                <p
